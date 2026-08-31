@@ -45,6 +45,7 @@
             font-weight: 600;
             font-size: 1.15rem;
             letter-spacing: -0.3px;
+            line-height: 1.35;
         }
         .card {
             background: var(--card-bg);
@@ -165,10 +166,10 @@
             display: flex;
             gap: 6px;
             justify-content: center;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
         .tab-btn {
-            padding: 6px 16px;
+            padding: 7px 16px;
             border: 1px solid #e5e5ea;
             background: #f2f2f7;
             color: var(--text-sub);
@@ -177,6 +178,8 @@
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s ease;
+            text-align: center;
+            line-height: 1.25;
         }
         .tab-btn.active {
             background: var(--team-a-color);
@@ -197,6 +200,7 @@
             color: var(--text-color);
             font-weight: 600; 
             word-break: keep-all;
+            line-height: 1.3;
         }
         th.sortable { cursor: pointer; user-select: none; }
         th.sortable:hover { background-color: #e5e5ea; }
@@ -520,12 +524,13 @@
             </div>
         </div>
 
-        <h2>📊 <span id="stats-title-text">2026 가을시즌(Sep ~ Nov)</span> 대시보드</h2>
+        <!-- 대시보드 메인 타이틀 (요청하신 줄바꿈 적용) -->
+        <h2>📊 <span id="stats-title-text">2026 가을시즌(Sep ~ Nov)<br>대시보드</span></h2>
         
         <!-- 시즌 선택 탭 -->
         <div class="tab-group">
-            <button class="tab-btn active" id="tab-autumn" onclick="setSeasonFilter('autumn')">2026 가을시즌(Sep ~ Nov)</button>
-            <button class="tab-btn" id="tab-all" onclick="setSeasonFilter('all')">2026 써머리그 (종료)</button>
+            <button class="tab-btn active" id="tab-autumn" onclick="setSeasonFilter('autumn')">2026 가을시즌<br><small>(Sep ~ Nov)</small></button>
+            <button class="tab-btn" id="tab-all" onclick="setSeasonFilter('all')">2026 써머리그<br><small>(종료)</small></button>
         </div>
 
         <table>
@@ -624,7 +629,7 @@
         </div>
 
         <div class="user-stat-card" style="margin-bottom:16px;">
-            <div class="user-stat-title">함께 승리한 플레이어 수 (중복 제외)</div>
+            <div class="user-stat-title">함께 승리한 플레이어 수<br><small style="font-size:0.75rem; color:var(--text-sub);">(중복 제외)</small></div>
             <div class="user-stat-value" id="user-winning-partners-count" style="font-size:1.4rem;">0명</div>
         </div>
 
@@ -1412,8 +1417,8 @@
             if (btn) btn.className = (s === season) ? 'tab-btn active' : 'tab-btn';
         });
         
-        const titleText = season === 'autumn' ? '2026 가을시즌(Sep ~ Nov)' : '2026 써머리그 (종료)';
-        document.getElementById('stats-title-text').textContent = titleText;
+        const titleText = season === 'autumn' ? '2026 가을시즌(Sep ~ Nov)<br>대시보드' : '2026 써머리그 (종료)<br>대시보드';
+        document.getElementById('stats-title-text').innerHTML = titleText;
         
         renderStatsTable();
     }

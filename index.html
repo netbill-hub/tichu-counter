@@ -524,7 +524,7 @@
             </div>
         </div>
 
-        <!-- 대시보드 메인 타이틀 (요청하신 줄바꿈 적용) -->
+        <!-- 대시보드 메인 타이틀 -->
         <h2>📊 <span id="stats-title-text">2026 가을시즌(Sep ~ Nov)<br>대시보드</span></h2>
         
         <!-- 시즌 선택 탭 -->
@@ -775,6 +775,7 @@
         });
     }
 
+    // 2026 가을시즌 로그 필터 (9월~11월)
     function getAutumnLogs() {
         if (!globalLogs || globalLogs.length === 0) return [];
         return globalLogs.filter(log => {
@@ -949,7 +950,11 @@
             if(data) globalStats = data;
             renderStatsTable();
             populatePlayerDropdowns();
-        }).catch(err => console.error("통계 다운로드 오류:", err));
+        }).catch(err => {
+            console.error("통계 다운로드 오류:", err);
+            renderStatsTable();
+            populatePlayerDropdowns();
+        });
     }
 
     function loadLogsFromCloud() {
@@ -982,21 +987,6 @@
             console.error("로그 다운로드 오류:", err);
             renderLogHistory();
         });
-    }
-
-    async function updateSinglePlayerStat(playerName, updatedData) {
-        const baseUrl = getCleanBaseUrl();
-        if (!baseUrl) return;
-        try {
-            const encodedName = encodeURIComponent(playerName);
-            await fetch(baseUrl + 'globalStats/' + encodedName + '.json', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(updatedData)
-            });
-        } catch (err) {
-            console.error("플레이어 스탯 업데이트 실패:", err);
-        }
     }
 
     async function pushLogToCloud(infoText, detailsSnapshot) {
@@ -1346,37 +1336,8 @@
 
         const winnerTeam = finalA > finalB ? 'A' : 'B';
         const p = appState.players; const roundList = appState.matchHistory;
-        const sessionPlayers = [p.a1, p.a2, p.b1, p.b2];
 
-        const baseUrl = getCleanBaseUrl();
-        if (baseUrl) {
-            try {
-                const res = await fetch(baseUrl + 'globalStats.json');
-                const latestData = await res.json();
-                if (latestData) globalStats = latestData;
-            } catch(e) {}
-        }
-
-        sessionPlayers.forEach(name => {
-            if(!globalStats[name]) globalStats[name] = { name: name, wins: 0, matches: 0, tichuPoints: 0 };
-            globalStats[name].matches += 1;
-        });
-
-        if(winnerTeam === 'A') { globalStats[p.a1].wins++; globalStats[p.a2].wins++; }
-        else { globalStats[p.b1].wins++; globalStats[p.b2].wins++; }
-
-        roundList.forEach(h => {
-            const rawText = h.meta;
-            sessionPlayers.forEach(name => {
-                if(rawText.indexOf(name + "(라티O)") !== -1) globalStats[name].tichuPoints += 3;
-                if(rawText.indexOf(name + "(스티O)") !== -1) globalStats[name].tichuPoints += 1;
-            });
-        });
-
-        for (let i = 0; i < sessionPlayers.length; i++) {
-            await updateSinglePlayerStat(sessionPlayers[i], globalStats[sessionPlayers[i]]);
-        }
-
+        // 신규 경기는 가을시즌 로그로만 기록되며 써머리그 스탯을 오염시키지 않습니다.
         const matchDetailsSnapshot = {
             players: JSON.parse(JSON.stringify(p)),
             history: JSON.parse(JSON.stringify(roundList)),
@@ -1423,18 +1384,11 @@
         renderStatsTable();
     }
 
-    function getFilteredLogs() {
-        if (!globalLogs || globalLogs.length === 0) return [];
-        if (currentSeason === 'all') return globalLogs;
-        return getAutumnLogs();
-    }
-
     function calculateFilteredOneTwoScores() {
         let scores = {}; 
-        const logs = getFilteredLogs();
-        if (logs.length === 0) return scores;
+        if (!globalLogs || globalLogs.length === 0) return scores;
 
-        logs.forEach(log => {
+        globalLogs.forEach(log => {
             if (!log || !log.details) return;
             const d = log.details;
             if (!d.players || !d.history) return;
@@ -1456,10 +1410,9 @@
 
     function calculatePlayerStreaks() {
         let streaks = {}; 
-        const logs = getFilteredLogs();
-        if (logs.length === 0) return streaks;
+        if (!globalLogs || globalLogs.length === 0) return streaks;
 
-        let sortedLogs = logs.filter(l => l && l.details && l.details.players).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+        let sortedLogs = globalLogs.filter(l => l && l.details && l.details.players).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
         let playersChecked = {};
 
         sortedLogs.forEach(log => {
@@ -1588,7 +1541,7 @@
             });
 
         } else {
-            // ☀️ 2026 써머리그 (종료)
+            // ☀️ 2026 써머리그 (종료) - 서버 원본 globalStats 보존 데이터 사용
             if (questBannerBox) questBannerBox.style.display = 'none';
             if (summerBannerBox) summerBannerBox.style.display = 'block';
 

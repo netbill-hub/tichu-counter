@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>티츄 카운터 & 마스터 대시보드 (Apple Minimal)</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+    <!-- 화면 캡처 라이브러리 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         :root {
             --bg-color: #f5f5f7;
@@ -258,8 +259,7 @@
         .history-clickable-zone:hover .history-info { text-decoration: underline; color: #000; }
         .history-date { color: var(--text-sub); font-family: monospace; font-size: 0.8rem; min-width: 120px; }
         .history-info { margin-left: 10px; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 380px; }
-        .history-del-btn { display: none; background: none; border: none; color: var(--team-b-color); cursor: pointer; font-size: 0.9rem; padding: 0 4px; }
-        .admin-mode-active .history-del-btn { display: inline-block; }
+        .history-del-btn { display: inline-block; background: none; border: none; color: var(--team-b-color); cursor: pointer; font-size: 0.9rem; padding: 0 4px; }
 
         .streak-win { color: var(--team-a-color); font-size: 0.75rem; font-weight: 600; margin-left: 3px; }
         .streak-lose { color: var(--team-b-color); font-size: 0.75rem; font-weight: 600; margin-left: 3px; }
@@ -268,7 +268,7 @@
         .badge-lose { background-color: #fee2e2; color: #b91c1c; padding: 2px 5px; border-radius: 4px; font-weight: bold; font-size: 0.75rem; margin-right: 2px; }
 
         .btn-shot-group { display: flex; gap: 6px; margin-top: 10px; justify-content: flex-end; flex-wrap: wrap; }
-        #sync-indicator { font-size: 0.78rem; text-align: center; color: var(--text-sub); margin-top: 2px; margin-bottom: 6px; font-weight: 600; }
+        #sync-indicator { font-size: 0.75rem; text-align: center; color: var(--text-sub); margin-top: -8px; margin-bottom: 6px; }
         #wakelock-indicator { font-size: 0.75rem; text-align: center; margin-bottom: 12px; font-weight: 600; cursor: pointer; }
 
         .quest-banner {
@@ -294,34 +294,6 @@
             margin-bottom: 12px;
             box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12);
             display: none;
-        }
-        .summer-title-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-            margin-top: 8px;
-            font-size: 0.85rem;
-            text-align: center;
-        }
-        .summer-title-item {
-            background: rgba(255, 255, 255, 0.75);
-            padding: 8px 6px;
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-        .summer-title-label {
-            font-weight: 800;
-            color: #0284c7;
-            font-size: 0.82rem;
-            margin-bottom: 2px;
-        }
-        .summer-title-val {
-            font-weight: 600;
-            color: var(--text-color);
-            font-size: 0.85rem;
         }
 
         .modal-overlay {
@@ -360,7 +332,7 @@
 
 <div class="container">
     <h1>티츄 카운팅 & 통계 시스템</h1>
-    <div id="sync-indicator">🔄 클라우드 서버 연결 중...</div>
+    <div id="sync-indicator">🟢 실시간 클라우드 동기화 모드 작동 중</div>
     <div id="wakelock-indicator" onclick="requestWakeLock()">💡 화면 켜짐 유지 모드 준비 중 (터치 시 활성화)</div>
 
     <!-- 1. 참여자 설정 -->
@@ -372,14 +344,14 @@
                 <div class="team-header team-a-head">A 팀</div>
                 <label>플레이어 1</label>
                 <div class="player-select-row">
-                    <select id="select_a1" class="select-box"><option value="">선택하세요</option></select>
+                    <select id="select_a1" class="select-box"></select>
                     <input type="text" id="name_a1" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_a1" onclick="toggleNewUserMode('a1')">➕ 신규</button>
                 </div>
 
                 <label>플레이어 2</label>
                 <div class="player-select-row">
-                    <select id="select_a2" class="select-box"><option value="">선택하세요</option></select>
+                    <select id="select_a2" class="select-box"></select>
                     <input type="text" id="name_a2" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_a2" onclick="toggleNewUserMode('a2')">➕ 신규</button>
                 </div>
@@ -390,14 +362,14 @@
                 <div class="team-header team-b-head">B 팀</div>
                 <label>플레이어 1</label>
                 <div class="player-select-row">
-                    <select id="select_b1" class="select-box"><option value="">선택하세요</option></select>
+                    <select id="select_b1" class="select-box"></select>
                     <input type="text" id="name_b1" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_b1" onclick="toggleNewUserMode('b1')">➕ 신규</button>
                 </div>
 
                 <label>플레이어 2</label>
                 <div class="player-select-row">
-                    <select id="select_b2" class="select-box"><option value="">선택하세요</option></select>
+                    <select id="select_b2" class="select-box"></select>
                     <input type="text" id="name_b2" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_b2" onclick="toggleNewUserMode('b2')">➕ 신규</button>
                 </div>
@@ -502,25 +474,7 @@
 
         <!-- ☀️ 써머리그 명예의 전당 배너 -->
         <div class="summer-title-banner" id="summer-title-banner-box">
-            <div style="font-weight:800; text-align:center; font-size:0.95rem; margin-bottom:4px;">🏛️ 2026 써머리그 명예의 전당</div>
-            <div class="summer-title-grid">
-                <div class="summer-title-item">
-                    <div class="summer-title-label">🏆 다승왕</div>
-                    <div class="summer-title-val">이주영님 (40승)</div>
-                </div>
-                <div class="summer-title-item">
-                    <div class="summer-title-label">🎯 승률왕</div>
-                    <div class="summer-title-val">홍성현님 (67%)</div>
-                </div>
-                <div class="summer-title-item">
-                    <div class="summer-title-label">⚡ 티츄왕</div>
-                    <div class="summer-title-val">이민형님 (181점)</div>
-                </div>
-                <div class="summer-title-item">
-                    <div class="summer-title-label">🍀 럭키왕</div>
-                    <div class="summer-title-val">고기연님 (하트4toJ)</div>
-                </div>
-            </div>
+            <div style="font-weight:800; text-align:center; font-size:0.95rem; margin-bottom:4px;">🏛️ 2026 써머리그 대시보드 (전체 누적)</div>
         </div>
 
         <!-- 대시보드 메인 타이틀 -->
@@ -529,7 +483,7 @@
         <!-- 시즌 선택 탭 -->
         <div class="tab-group">
             <button class="tab-btn active" id="tab-autumn" onclick="setSeasonFilter('autumn')">2026 가을시즌<br><small>(Sep ~ Nov)</small></button>
-            <button class="tab-btn" id="tab-all" onclick="setSeasonFilter('all')">2026 써머리그<br><small>(종료)</small></button>
+            <button class="tab-btn" id="tab-all" onclick="setSeasonFilter('all')">2026 써머리그<br><small>(전체 누적)</small></button>
         </div>
 
         <table>
@@ -538,10 +492,6 @@
         </table>
         
         <div class="btn-shot-group">
-            <button class="btn btn-gray" onclick="manualCloudRefresh()">🔄 새로고침</button>
-            <button class="btn btn-info" onclick="exportBackupJSON()">📥 백업 저장</button>
-            <button class="btn btn-info" onclick="document.getElementById('import-file-input').click()">📤 데이터 복원</button>
-            <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
             <button class="btn btn-info" onclick="takeScreenshot('capture-total-stats-zone', '통계_대시보드')">📸 통계 캡처</button>
             <button class="btn btn-gray" onclick="resetAllData()">⚠️ 초기화</button>
             <button class="btn btn-purple" id="admin-toggle-btn" onclick="checkAdminPassword()">⚙️ 관리자 설정</button>
@@ -657,14 +607,23 @@
 <script>
     const FIREBASE_DB_URL = "https://tichu-counter-67384-default-rtdb.firebaseio.com/"; 
 
+    let globalStats = {
+        "이주영": { name: "이주영", wins: 40, matches: 62, tichuPoints: 172 },
+        "홍성현": { name: "홍성현", wins: 38, matches: 57, tichuPoints: 165 },
+        "이민형": { name: "이민형", wins: 36, matches: 58, tichuPoints: 181 },
+        "고기연": { name: "고기연", wins: 32, matches: 52, tichuPoints: 140 },
+        "강우석": { name: "강우석", wins: 30, matches: 50, tichuPoints: 132 },
+        "조현철": { name: "조현철", wins: 28, matches: 48, tichuPoints: 120 },
+        "김상원": { name: "김상원", wins: 25, matches: 45, tichuPoints: 110 },
+        "박준우": { name: "박준우", wins: 22, matches: 40, tichuPoints: 95 }
+    };
+
     let appState = {
         players: { a1:'', a2:'', b1:'', b2:'' }, isLocked: false, roundNum: 1, matchHistory: [],
         currentInput: { scoreA: 50, scoreB: 50, onetwo: 'none', tichu: { a1:'none', a2:'none', b1:'none', b2:'none' } }
     };
     
-    let globalStats = {};
     let globalLogs = []; 
-    let isStatsSyncedFromCloud = false; // 서버 원본 보호용 플래그
     let currentSort = { col: 'wins', dir: 'desc' };
     let currentSeason = 'autumn'; 
     let wakeLockObj = null;
@@ -690,7 +649,7 @@
         } catch (err) {
             wakeLockObj = null;
             indicator.style.color = "#ff9500";
-            indicator.textContent = "🟡 💡 화면을 한 번 터치하면 켜짐 유지가 다시 활성화됩니다.";
+            indicator.textContent = "🟡 💡 화면을 한 번 터치하면 켜짐 유지가 활성화됩니다.";
         }
     }
 
@@ -701,37 +660,7 @@
         return url;
     }
 
-    function saveLocalBackup() {
-        try {
-            if (Object.keys(globalStats).length > 0) {
-                localStorage.setItem('tichu_v10_stats', JSON.stringify(globalStats));
-            }
-            if (globalLogs.length > 0) {
-                localStorage.setItem('tichu_v10_logs', JSON.stringify(globalLogs));
-            }
-        } catch(e) {}
-    }
-
-    function loadLocalBackup() {
-        try {
-            const cachedStats = localStorage.getItem('tichu_v10_stats');
-            if (cachedStats) {
-                const parsed = JSON.parse(cachedStats);
-                if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
-                    globalStats = parsed;
-                }
-            }
-            const cachedLogs = localStorage.getItem('tichu_v10_logs');
-            if (cachedLogs) {
-                const parsed = JSON.parse(cachedLogs);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    globalLogs = parsed;
-                }
-            }
-        } catch(e) {}
-    }
-
-    function initApp() {
+    window.onload = function() {
         document.body.addEventListener('click', () => {
             if (!wakeLockObj) requestWakeLock();
         }, { once: false });
@@ -741,11 +670,6 @@
             if(localState) appState = JSON.parse(localState);
         } catch(e){}
 
-        loadLocalBackup();
-        populatePlayerDropdowns();
-        renderStatsTable();
-        renderLogHistory();
-
         if(appState.isLocked) {
             freezeInputs(true);
             document.getElementById('round-panel').style.display = 'block';
@@ -754,23 +678,10 @@
             renderHistoryTable();
         }
 
-        manualCloudRefresh();
-    }
-
-    async function manualCloudRefresh() {
-        const indicator = document.getElementById('sync-indicator');
-        if(indicator) {
-            indicator.style.color = "var(--text-sub)";
-            indicator.textContent = "🔄 Firebase 클라우드 데이터 동기화 중...";
-        }
-        await Promise.all([loadStatsFromCloud(), loadLogsFromCloud()]);
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initApp);
-    } else {
-        initApp();
-    }
+        populatePlayerDropdowns();
+        loadStatsFromCloud();
+        loadLogsFromCloud();
+    };
 
     document.addEventListener('visibilitychange', async () => {
         if (document.visibilityState === 'visible') {
@@ -795,11 +706,72 @@
         }
     }
 
-    // 2026 가을시즌 로그 필터 (9월~11월)
+    function populatePlayerDropdowns() {
+        const playerNames = Object.keys(globalStats);
+        
+        const sortedByMatches = playerNames.map(name => ({
+            name: name,
+            matches: globalStats[name].matches || 0,
+            wins: globalStats[name].wins || 0
+        })).sort((a, b) => b.matches - a.matches || b.wins - a.wins);
+
+        const keys = ['a1', 'a2', 'b1', 'b2'];
+
+        keys.forEach((key, index) => {
+            const selectEl = document.getElementById('select_' + key);
+            if (!selectEl) return;
+
+            const currentVal = selectEl.value;
+            selectEl.innerHTML = '<option value="">선택하세요</option>';
+
+            playerNames.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                selectEl.appendChild(opt);
+            });
+
+            if (currentVal && playerNames.includes(currentVal)) {
+                selectEl.value = currentVal;
+            } else if (sortedByMatches[index]) {
+                selectEl.value = sortedByMatches[index].name;
+            }
+        });
+    }
+
+    function loadStatsFromCloud() {
+        const baseUrl = getCleanBaseUrl();
+        if(!baseUrl) return;
+        fetch(baseUrl + 'globalStats.json')
+        .then(res => res.json())
+        .then(data => {
+            if(data && Object.keys(data).length > 0) {
+                globalStats = data;
+                renderStatsTable();
+                populatePlayerDropdowns();
+            }
+        })
+        .catch(err => console.error("스탯 다운로드 오류:", err));
+    }
+
+    async function pushStatsToCloud() {
+        const baseUrl = getCleanBaseUrl();
+        if(!baseUrl) return;
+        try {
+            await fetch(baseUrl + 'globalStats.json', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(globalStats)
+            });
+        } catch(err) {
+            console.error("스탯 업로드 오류:", err);
+        }
+    }
+
     function getAutumnLogs() {
-        if (!Array.isArray(globalLogs) || globalLogs.length === 0) return [];
+        if (!globalLogs || globalLogs.length === 0) return [];
         return globalLogs.filter(log => {
-            if (!log || typeof log.date !== 'string') return false;
+            if (!log || !log.date) return false;
             const dateStr = log.date.split(' ')[0];
             const parts = dateStr.split('-');
             if (parts.length < 3) return false;
@@ -807,71 +779,6 @@
             const month = parseInt(parts[1], 10);
             return (year === 2026 && month >= 9 && month <= 11);
         });
-    }
-
-    // 앱 실행 및 데이터 동기화 시 대시보드(globalStats + 가을시즌 대시보드)의 플레이어 리스트를 참조하여 구성
-    function populatePlayerDropdowns() {
-        try {
-            const playerSet = new Set();
-
-            if (globalStats && typeof globalStats === 'object') {
-                Object.keys(globalStats).forEach(k => {
-                    const entry = globalStats[k];
-                    const name = (entry && entry.name) ? String(entry.name).trim() : String(k).trim();
-                    if (name) playerSet.add(name);
-                });
-            }
-
-            const autumnLogs = getAutumnLogs();
-            autumnLogs.forEach(log => {
-                if (!log || !log.details || !log.details.players) return;
-                const p = log.details.players;
-                ['a1', 'a2', 'b1', 'b2'].forEach(k => {
-                    if (p[k]) playerSet.add(String(p[k]).trim());
-                });
-            });
-
-            const playerNames = Array.from(playerSet);
-            
-            const sortedByMatches = playerNames.map(name => {
-                const stat = (globalStats && globalStats[name]) || {};
-                return {
-                    name: name,
-                    matches: Number(stat.matches) || 0,
-                    wins: Number(stat.wins) || 0
-                };
-            }).sort((a, b) => {
-                if (b.matches !== a.matches) return b.matches - a.matches;
-                if (b.wins !== a.wins) return b.wins - a.wins;
-                return String(a.name).localeCompare(String(b.name), 'ko');
-            });
-
-            const sortedNames = sortedByMatches.map(item => item.name);
-            const keys = ['a1', 'a2', 'b1', 'b2'];
-
-            keys.forEach((key, index) => {
-                const selectEl = document.getElementById('select_' + key);
-                if (!selectEl) return;
-
-                const currentVal = selectEl.value;
-                selectEl.innerHTML = '<option value="">선택하세요</option>';
-
-                sortedNames.forEach(name => {
-                    const opt = document.createElement('option');
-                    opt.value = name;
-                    opt.textContent = name;
-                    selectEl.appendChild(opt);
-                });
-
-                if (currentVal && sortedNames.includes(currentVal)) {
-                    selectEl.value = currentVal;
-                } else if (sortedByMatches[index]) {
-                    selectEl.value = sortedByMatches[index].name;
-                }
-            });
-        } catch (err) {
-            console.error("드롭다운 목록 생성 오류:", err);
-        }
     }
 
     function openUserDetailModal(playerName) {
@@ -918,7 +825,7 @@
                         }
                     }
 
-                    if (Array.isArray(d.history)) {
+                    if (d.history) {
                         d.history.forEach(round => {
                             const rawText = round.meta || '';
                             if (rawText.indexOf(playerName + "(라티O)") !== -1) ltWin++;
@@ -1026,43 +933,13 @@
         return '';
     }
 
-    async function loadStatsFromCloud() {
-        const baseUrl = getCleanBaseUrl();
-        const indicator = document.getElementById('sync-indicator');
-        if(!baseUrl) return;
-        try {
-            const res = await fetch(baseUrl + 'globalStats.json?t=' + Date.now(), { cache: 'no-store' });
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            const data = await res.json();
-            if(data && typeof data === 'object') {
-                globalStats = data;
-                isStatsSyncedFromCloud = true;
-                saveLocalBackup();
-            } else if (data === null) {
-                isStatsSyncedFromCloud = true;
-            }
-            if(indicator) {
-                indicator.style.color = "#34c759";
-                indicator.textContent = "🟢 실시간 클라우드 동기화 완료 (" + Object.keys(globalStats).length + "명)";
-            }
-        } catch(err) {
-            console.error("통계 다운로드 오류:", err);
-            if(indicator) {
-                indicator.style.color = "#ff3b30";
-                indicator.textContent = "🔴 클라우드 연결 실패 (" + err.message + ") - 브라우저 환경/네트워크를 확인하세요";
-            }
-        }
-        renderStatsTable();
-        populatePlayerDropdowns();
-    }
-
-    async function loadLogsFromCloud() {
+    function loadLogsFromCloud() {
         const baseUrl = getCleanBaseUrl();
         if(!baseUrl) return;
-        try {
-            const res = await fetch(baseUrl + 'globalLogs.json?t=' + Date.now(), { cache: 'no-store' });
-            if (!res.ok) throw new Error("HTTP " + res.status);
-            const data = await res.json();
+        
+        fetch(baseUrl + 'globalLogs.json')
+        .then(res => res.json())
+        .then(data => {
             let parsedLogs = [];
             if (data) {
                 if (Array.isArray(data)) {
@@ -1079,13 +956,13 @@
                 parsedLogs.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
             }
             globalLogs = parsedLogs;
-            saveLocalBackup();
-        } catch(err) {
+            renderLogHistory();
+            renderStatsTable(); 
+        })
+        .catch(err => {
             console.error("로그 다운로드 오류:", err);
-        }
-        renderLogHistory();
-        renderStatsTable(); 
-        populatePlayerDropdowns();
+            renderLogHistory();
+        });
     }
 
     async function pushLogToCloud(infoText, detailsSnapshot) {
@@ -1099,7 +976,6 @@
         const baseUrl = getCleanBaseUrl();
         if (!baseUrl) {
             globalLogs.unshift(newLogItem);
-            saveLocalBackup();
             renderLogHistory();
             renderStatsTable();
             return;
@@ -1118,79 +994,16 @@
                 if (resData && resData.name) {
                     newLogItem.firebaseKey = resData.name;
                 }
-                if(indicator) {
-                    indicator.style.color = "#34c759";
-                    indicator.textContent = "🟢 실시간 클라우드 동기화 완료";
-                }
+                if(indicator) indicator.textContent = "🟢 실시간 클라우드 동기화 완료";
             }
         } catch (err) {
-            if(indicator) {
-                indicator.style.color = "#ff9500";
-                indicator.textContent = "🟡 로컬 저장 완료 (클라우드 전송 오류)";
-            }
+            if(indicator) indicator.textContent = "🔴 동기화 실패";
             console.error("로그 전송 오류:", err);
         }
 
         globalLogs.unshift(newLogItem);
-        saveLocalBackup();
         renderLogHistory();
         renderStatsTable();
-    }
-
-    function exportBackupJSON() {
-        const backupObj = {
-            exportedAt: getFormattedDate(),
-            globalStats: globalStats,
-            globalLogs: globalLogs
-        };
-        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'tichu_dashboard_backup_' + Date.now() + '.json';
-        link.click();
-    }
-
-    function importBackupJSON(event) {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async function(e) {
-            try {
-                const parsed = JSON.parse(e.target.result);
-                if (!parsed || (!parsed.globalStats && !parsed.globalLogs)) {
-                    alert("⚠️ 올바른 티츄 백업 파일이 아닙니다.");
-                    return;
-                }
-                if (!confirm("백업 파일의 데이터를 불러와 화면 및 서버에 복원하시겠습니까?")) return;
-
-                if (parsed.globalStats && typeof parsed.globalStats === 'object') {
-                    globalStats = parsed.globalStats;
-                }
-                if (Array.isArray(parsed.globalLogs)) {
-                    globalLogs = parsed.globalLogs;
-                }
-
-                saveLocalBackup();
-                renderStatsTable();
-                renderLogHistory();
-                populatePlayerDropdowns();
-
-                const baseUrl = getCleanBaseUrl();
-                if (baseUrl) {
-                    await fetch(baseUrl + 'globalStats.json', {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(globalStats)
-                    });
-                    isStatsSyncedFromCloud = true;
-                }
-                alert("✅ 백업 데이터가 성공적으로 복원되었습니다.");
-            } catch (err) {
-                alert("파일 읽기 오류: " + err.message);
-            }
-            event.target.value = '';
-        };
-        reader.readAsText(file);
     }
 
     function saveState() {
@@ -1336,4 +1149,660 @@
 
         ['a1','a2','b1','b2'].forEach(p => {
             const container = document.getElementById('tichu_ui_' + p); if(!container) return;
-            const name = appState.players[p]; const currentVal =
+            const name = appState.players[p]; const currentVal = inp.tichu[p]; const isTeamA = (p === 'a1' || p === 'a2');
+            const disableWinOpt = (inp.onetwo === 'A' && !isTeamA) || (inp.onetwo === 'B' && isTeamA);
+
+            container.innerHTML = 
+                '<div style="font-weight:600; margin-bottom:4px; color:var(--text-color);">' + name + '</div>' +
+                '<div class="option-group">' +
+                    '<button class="opt-btn ' + (currentVal==='none'?'active-win':'') + '" onclick="setTichuState(\'' + p + '\',\'none\')">안함</button>' +
+                    '<button class="opt-btn ' + (currentVal==='lt_win'?'active-win':'') + '" ' + (disableWinOpt ? 'disabled style="opacity:0.3;"' : '') + ' onclick="setTichuState(\'' + p + '\',\'lt_win\')">라티O</button>' +
+                    '<button class="opt-btn ' + (currentVal==='lt_fail'?'active-fail':'') + '" onclick="setTichuState(\'' + p + '\',\'lt_fail\')">라티X</button>' +
+                    '<button class="opt-btn ' + (currentVal==='st_win'?'active-win':'') + '" ' + (disableWinOpt ? 'disabled style="opacity:0.3;"' : '') + ' onclick="setTichuState(\'' + p + '\',\'st_win\')">스티O</button>' +
+                    '<button class="opt-btn ' + (currentVal==='st_fail'?'active-fail':'') + '" onclick="setTichuState(\'' + p + '\',\'st_fail\')">스티X</button>' +
+                '</div>';
+        });
+        document.getElementById('round-title').textContent = appState.roundNum + " 라운드 점수 카운팅";
+    }
+
+    function addRoundRow() {
+        const inp = appState.currentInput;
+        let bonusA = 0; let bonusB = 0; 
+        
+        let teamLog = "";
+        if (inp.onetwo !== 'none') {
+            teamLog = "<b>" + inp.onetwo + "팀 원투</b>";
+        }
+
+        let playerLogs = [];
+        const tichuSnapshot = JSON.parse(JSON.stringify(inp.tichu));
+
+        ['a1','a2','b1','b2'].forEach(p => {
+            const status = inp.tichu[p]; const isTeamA = (p === 'a1' || p === 'a2'); 
+            const pName = appState.players[p] || p; 
+            
+            if(status === 'lt_win') { bonusA += isTeamA?200:0; bonusB += isTeamA?0:200; playerLogs.push("<b>" + pName + "(라티O)</b>"); }
+            if(status === 'lt_fail') { bonusA += isTeamA?-200:0; bonusB += isTeamA?0:-200; playerLogs.push("<b>" + pName + "(라티X)</b>"); }
+            if(status === 'st_win') { bonusA += isTeamA?100:0; bonusB += isTeamA?0:100; playerLogs.push("<b>" + pName + "(스티O)</b>"); }
+            if(status === 'st_fail') { bonusA += isTeamA?-100:0; bonusB += isTeamA?0:-100; playerLogs.push("<b>" + pName + "(스티X)</b>"); }
+        });
+
+        let metaHtml = "";
+        if (teamLog && playerLogs.length > 0) {
+            metaHtml = teamLog + "<br>" + playerLogs.join(', ');
+        } else if (teamLog) {
+            metaHtml = teamLog;
+        } else if (playerLogs.length > 0) {
+            metaHtml = playerLogs.join(', ');
+        } else {
+            metaHtml = "정규 스코어링";
+        }
+
+        appState.matchHistory.push({
+            round: appState.roundNum, calcA: inp.scoreA + bonusA, calcB: inp.scoreB + bonusB, meta: metaHtml,
+            back_scoreA: inp.scoreA, back_scoreB: inp.scoreB, back_onetwo: inp.onetwo, back_tichu: tichuSnapshot
+        });
+
+        appState.roundNum++; resetRoundInputValues(); saveState(); renderHistoryTable();
+    }
+
+    function rollbackRoundRow(index) {
+        if(!confirm("해당 라운드를 취소하시겠습니까?")) return;
+        const target = appState.matchHistory[index];
+        appState.currentInput = { scoreA: target.back_scoreA, scoreB: target.back_scoreB, onetwo: target.back_onetwo, tichu: target.back_tichu };
+        appState.matchHistory = appState.matchHistory.slice(0, index);
+        appState.roundNum = appState.matchHistory.length + 1;
+        syncUIFromState(); renderHistoryTable(); saveState();
+    }
+
+    function renderHistoryTable() {
+        const tbody = document.getElementById('board-tbody'); tbody.innerHTML = ''; let accA = 0; let accB = 0;
+        appState.matchHistory.forEach((h, idx) => {
+            accA += h.calcA; accB += h.calcB;
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td>' + h.round + ' R</td>' +
+                '<td style="color:var(--team-a-color); font-weight:bold;">' + accA + ' <small style="color:var(--text-sub); font-weight:normal;">(' + (h.calcA >= 0 ? '+' + h.calcA : h.calcA) + ')</small></td>' +
+                '<td style="color:var(--team-b-color); font-weight:bold;">' + accB + ' <small style="color:var(--text-sub); font-weight:normal;">(' + (h.calcB >= 0 ? '+' + h.calcB : h.calcB) + ')</small></td>' +
+                '<td style="text-align:center; font-size:0.85rem; line-height:1.4;">' + h.meta + '</td>' +
+                '<td><button class="btn btn-red" style="padding:4px 8px; font-size:0.75rem;" onclick="rollbackRoundRow(' + idx + ')">↩️ 취소</button></td>';
+            tbody.appendChild(tr);
+        });
+        document.getElementById('sum_a').textContent = accA + " 점"; document.getElementById('sum_b').textContent = accB + " 점";
+        document.getElementById('live-board-a').textContent = accA; document.getElementById('live-board-b').textContent = accB;
+    }
+
+    function checkAutumnEventWinners(currentMatchIndex, winnerTeam) {
+        const p = appState.players;
+        const roundList = appState.matchHistory;
+        let winnerAnnouncements = [];
+
+        if (currentMatchIndex === 17) {
+            let stAttempts = [];
+            roundList.forEach(r => {
+                if (!r.back_tichu) return;
+                ['a1', 'a2', 'b1', 'b2'].forEach(k => {
+                    const status = r.back_tichu[k];
+                    if (status === 'st_win' || status === 'st_fail') stAttempts.push(p[k]);
+                });
+            });
+            if (stAttempts.length >= 2) {
+                winnerAnnouncements.push("🎁 [이벤트 당첨] 17번째 플레이의 2번째 스티를 시도한 (" + stAttempts[1] + "님 스벅 커피쿠폰 당첨!)");
+            }
+        }
+
+        if (currentMatchIndex === 21) {
+            let ltAttempts = [];
+            roundList.forEach(r => {
+                if (!r.back_tichu) return;
+                ['a1', 'a2', 'b1', 'b2'].forEach(k => {
+                    const status = r.back_tichu[k];
+                    if (status === 'lt_win' || status === 'lt_fail') ltAttempts.push(p[k]);
+                });
+            });
+            if (ltAttempts.length >= 1) {
+                winnerAnnouncements.push("🎁 [이벤트 당첨] 21번째 플레이의 1번째 라티를 시도한 (" + ltAttempts[0] + "님 스벅 커피쿠폰 당첨!)");
+            }
+        }
+
+        if (currentMatchIndex === 57) {
+            let firstStFail = null;
+            for (let r of roundList) {
+                if (!r.back_tichu) continue;
+                for (let k of ['a1', 'a2', 'b1', 'b2']) {
+                    if (r.back_tichu[k] === 'st_fail') { firstStFail = p[k]; break; }
+                }
+                if (firstStFail) break;
+            }
+            if (firstStFail) {
+                winnerAnnouncements.push("🎁 [이벤트 당첨] 57번째 플레이의 첫번째 스티 실패한 (" + firstStFail + "님 스벅 커피쿠폰 당첨!)");
+            }
+        }
+
+        if (currentMatchIndex === 83) {
+            let firstLtFail = null;
+            for (let r of roundList) {
+                if (!r.back_tichu) continue;
+                for (let k of ['a1', 'a2', 'b1', 'b2']) {
+                    if (r.back_tichu[k] === 'lt_fail') { firstLtFail = p[k]; break; }
+                }
+                if (firstLtFail) break;
+            }
+            if (firstLtFail) {
+                winnerAnnouncements.push("🎁 [이벤트 당첨] 83번째 플레이의 첫번째 라티 실패한 (" + firstLtFail + "님 스벅 커피쿠폰 당첨!)");
+            }
+        }
+
+        if (currentMatchIndex === 107) {
+            let winners = winnerTeam === 'A' ? [p.a1, p.a2] : [p.b1, p.b2];
+            winnerAnnouncements.push("🎁 [이벤트 당첨] 107번째 플레이에서 승리한 (" + winners[0] + "님, " + winners[1] + "님 스벅 커피쿠폰 당첨!)");
+        }
+
+        if (winnerAnnouncements.length > 0) {
+            setTimeout(() => {
+                alert("🎉🎉🎉 축하합니다! 🎉🎉🎉\n\n" + winnerAnnouncements.join("\n\n"));
+            }, 300);
+        }
+    }
+
+    async function commitMatch() {
+        if(appState.matchHistory.length === 0) return;
+        let finalA = 0; let finalB = 0;
+        appState.matchHistory.forEach(h => { finalA += h.calcA; finalB += h.calcB; });
+        if(finalA === finalB) { alert("동점입니다. 연장 라운드를 진행하세요."); return; }
+
+        const winnerTeam = finalA > finalB ? 'A' : 'B';
+        const p = appState.players; const roundList = appState.matchHistory;
+
+        // 전체 누적 통계 업데이트 (모든 경기 수치 반영)
+        ['a1','a2','b1','b2'].forEach(key => {
+            const name = p[key]; if(!name) return;
+            if(!globalStats[name]) globalStats[name] = { name: name, wins: 0, matches: 0, tichuPoints: 0 };
+            globalStats[name].matches += 1;
+            const isTeamA = (key === 'a1' || key === 'a2');
+            if((winnerTeam === 'A' && isTeamA) || (winnerTeam === 'B' && !isTeamA)) globalStats[name].wins += 1;
+        });
+
+        roundList.forEach(r => {
+            if(!r.back_tichu) return;
+            ['a1','a2','b1','b2'].forEach(key => {
+                const name = p[key]; const status = r.back_tichu[key]; if(!name || !globalStats[name]) return;
+                if(status === 'lt_win') globalStats[name].tichuPoints += 2;
+                if(status === 'lt_fail') globalStats[name].tichuPoints -= 2;
+                if(status === 'st_win') globalStats[name].tichuPoints += 1;
+                if(status === 'st_fail') globalStats[name].tichuPoints -= 1;
+            });
+        });
+
+        const matchDetailsSnapshot = {
+            players: JSON.parse(JSON.stringify(p)),
+            history: JSON.parse(JSON.stringify(roundList)),
+            finalA: finalA,
+            finalB: finalB,
+            winnerTeam: winnerTeam
+        };
+        await pushLogToCloud("[플레이 결과] " + p.a1 + ", " + p.a2 + " VS " + p.b1 + ", " + p.b2 + " (승리: " + winnerTeam + "팀)", matchDetailsSnapshot);
+        await pushStatsToCloud();
+
+        const autumnLogs = getAutumnLogs();
+        checkAutumnEventWinners(autumnLogs.length, winnerTeam);
+
+        appState.roundNum = 1; appState.matchHistory = []; appState.isLocked = false;
+        freezeInputs(false);
+        document.getElementById('round-panel').style.display = 'none';
+        document.getElementById('board-panel').style.display = 'none';
+        document.getElementById('live-board-a').textContent = 0; document.getElementById('live-board-b').textContent = 0;
+
+        saveState();
+        renderStatsTable();
+        populatePlayerDropdowns();
+    }
+
+    function toggleSort(col) {
+        if(currentSort.col === col) {
+            currentSort.dir = (currentSort.dir === 'desc') ? 'asc' : 'desc';
+        } else {
+            currentSort.col = col;
+            currentSort.dir = 'desc';
+        }
+        renderStatsTable();
+    }
+
+    function setSeasonFilter(season) {
+        currentSeason = season;
+        ['autumn', 'all'].forEach(s => {
+            const btn = document.getElementById('tab-' + s);
+            if (btn) btn.className = (s === season) ? 'tab-btn active' : 'tab-btn';
+        });
+        
+        const titleText = season === 'autumn' ? '2026 가을시즌(Sep ~ Nov)<br>대시보드' : '2026 써머리그 (전체 누적)<br>대시보드';
+        document.getElementById('stats-title-text').innerHTML = titleText;
+        
+        renderStatsTable();
+    }
+
+    // 전체 로그 기반 원투 횟수 계산
+    function calculateFilteredOneTwoScores() {
+        let scores = {}; 
+        if (!globalLogs || globalLogs.length === 0) return scores;
+
+        globalLogs.forEach(log => {
+            if (!log || !log.details) return;
+            const d = log.details;
+            if (!d.players || !d.history) return;
+
+            d.history.forEach(round => {
+                const backOt = round.back_onetwo;
+                if (backOt === 'A') {
+                    if (d.players.a1) { scores[d.players.a1] = (scores[d.players.a1] || 0) + 1; }
+                    if (d.players.a2) { scores[d.players.a2] = (scores[d.players.a2] || 0) + 1; }
+                } else if (backOt === 'B') {
+                    if (d.players.b1) { scores[d.players.b1] = (scores[d.players.b1] || 0) + 1; }
+                    if (d.players.b2) { scores[d.players.b2] = (scores[d.players.b2] || 0) + 1; }
+                }
+            });
+        });
+
+        return scores;
+    }
+
+    // 전체 로그 기반 연승/연패 계산
+    function calculatePlayerStreaks() {
+        let streaks = {}; 
+        if (!globalLogs || globalLogs.length === 0) return streaks;
+
+        let sortedLogs = [...globalLogs].filter(l => l && l.details && l.details.players).sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+        let playersChecked = {};
+
+        sortedLogs.forEach(log => {
+            const d = log.details;
+            if (!d.winnerTeam || !d.players) return;
+
+            const winTeam = d.winnerTeam;
+            const teamA = [d.players.a1, d.players.a2];
+
+            [d.players.a1, d.players.a2, d.players.b1, d.players.b2].forEach(pName => {
+                if (!pName || playersChecked[pName]) return; 
+
+                const isTeamA = teamA.includes(pName);
+                const isWinner = (isTeamA && winTeam === 'A') || (!isTeamA && winTeam === 'B');
+
+                if (!streaks[pName]) {
+                    streaks[pName] = { streak: 1, type: isWinner ? 'win' : 'lose' };
+                } else {
+                    const currentType = isWinner ? 'win' : 'lose';
+                    if (streaks[pName].type === currentType) {
+                        streaks[pName].streak += 1;
+                    } else {
+                        playersChecked[pName] = true; 
+                    }
+                }
+            });
+        });
+
+        return streaks;
+    }
+
+    function renderStatsTable() {
+        const thead = document.getElementById('stats-thead');
+        const tbody = document.getElementById('stats-tbody'); 
+        const questBannerBox = document.getElementById('quest-banner-box');
+        const summerBannerBox = document.getElementById('summer-title-banner-box');
+        if(!tbody || !thead) return;
+
+        tbody.innerHTML = ''; 
+
+        if (currentSeason === 'autumn') {
+            // 🍁 2026 가을시즌
+            if (summerBannerBox) summerBannerBox.style.display = 'none';
+
+            thead.innerHTML = 
+                '<tr>' +
+                    '<th>Player</th>' +
+                    '<th>Win Partners</th>' +
+                    '<th>Recent 10 Games</th>' +
+                '</tr>';
+
+            const logs = getAutumnLogs();
+            let playerData = {};
+            let chronologicalLogs = [...logs].reverse(); 
+            let questAchievedUser = null; 
+
+            let partnerTracker = {};
+
+            chronologicalLogs.forEach(log => {
+                if (!log || !log.details || !log.details.players || !log.details.winnerTeam) return;
+                const d = log.details;
+                const p = d.players;
+                const winTeam = d.winnerTeam;
+                const playersInMatch = [p.a1, p.a2, p.b1, p.b2];
+
+                playersInMatch.forEach(pName => {
+                    if (!pName) return;
+                    if (!playerData[pName]) {
+                        playerData[pName] = { name: pName, partnersSet: new Set(), recentGames: [] };
+                    }
+                    if (!partnerTracker[pName]) {
+                        partnerTracker[pName] = new Set();
+                    }
+
+                    const isTeamA = (pName === p.a1 || pName === p.a2);
+                    const isWinner = (isTeamA && winTeam === 'A') || (!isTeamA && winTeam === 'B');
+
+                    playerData[pName].recentGames.unshift(isWinner ? '승' : '패');
+
+                    if (isWinner) {
+                        const partner = isTeamA ? (pName === p.a1 ? p.a2 : p.a1) : (pName === p.b1 ? p.b2 : p.b1);
+                        if (partner) {
+                            playerData[pName].partnersSet.add(partner);
+                            partnerTracker[pName].add(partner);
+
+                            if (!questAchievedUser && partnerTracker[pName].size >= 13) {
+                                questAchievedUser = pName;
+                            }
+                        }
+                    }
+                });
+            });
+
+            if (questBannerBox) {
+                if (questAchievedUser) {
+                    questBannerBox.style.display = 'block';
+                    questBannerBox.textContent = '🎉 ' + questAchievedUser + '님 가을리그 퀘스트 달성!';
+                } else {
+                    questBannerBox.style.display = 'none';
+                }
+            }
+
+            const keys = Object.keys(playerData);
+            if (keys.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-sub); padding:15px;">2026 가을시즌 데이터가 없습니다.</td></tr>';
+                return;
+            }
+
+            keys.sort((a, b) => playerData[b].partnersSet.size - playerData[a].partnersSet.size);
+
+            keys.forEach(k => {
+                const item = playerData[k];
+                const tr = document.createElement('tr');
+                
+                const recentTen = item.recentGames.slice(0, 10);
+                let recentHtml = recentTen.map(res => 
+                    res === '승' ? '<span class="badge-win">승</span>' : '<span class="badge-lose">패</span>'
+                ).join('');
+
+                const safeName = item.name.replace(/'/g, "\\'");
+                tr.innerHTML = 
+                    '<td class="clickable-player" onclick="openUserDetailModal(\'' + safeName + '\')" style="font-weight:600; background:#f2f2f7; text-align:left;" title="개인 리포트 보기">' + item.name + '</td>' +
+                    '<td style="font-weight:700; color:var(--team-a-color);">' + item.partnersSet.size + '명</td>' +
+                    '<td>' + (recentHtml || '-') + '</td>';
+                tbody.appendChild(tr);
+            });
+
+        } else {
+            // ☀️ 2026 써머리그 (전체 누적)
+            if (questBannerBox) questBannerBox.style.display = 'none';
+            if (summerBannerBox) summerBannerBox.style.display = 'none';
+
+            thead.innerHTML = 
+                '<tr>' +
+                    '<th>Player</th>' +
+                    '<th class="sortable" onclick="toggleSort(\'wins\')">Win <span id="sort-icon-wins">▼</span></th>' +
+                    '<th class="sortable" onclick="toggleSort(\'rate\')">Rate <small style="font-size:0.7rem;">(≥7전)</small> <span id="sort-icon-rate"></span></th>' +
+                    '<th class="sortable" onclick="toggleSort(\'tp\')">T-Score <span id="sort-icon-tp"></span></th>' +
+                    '<th class="sortable" onclick="toggleSort(\'avg\')">OneTwo <span id="sort-icon-avg"></span></th>' +
+                '</tr>';
+
+            const activeStats = globalStats;
+            const keys = Object.keys(activeStats);
+            
+            ['wins', 'rate', 'tp', 'avg'].forEach(c => {
+                const iconEl = document.getElementById('sort-icon-' + c);
+                if(iconEl) {
+                    if(currentSort.col === c) {
+                        iconEl.textContent = currentSort.dir === 'desc' ? '▼' : '▲';
+                    } else {
+                        iconEl.textContent = '';
+                    }
+                }
+            });
+
+            if(keys.length === 0) { 
+                tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-sub);">기록된 통계 데이터가 없습니다.</td></tr>'; 
+                return; 
+            }
+            
+            const oneTwoScores = calculateFilteredOneTwoScores();
+            const streaks = calculatePlayerStreaks();
+
+            let maxWin = -1; let maxRate = -1; let maxTp = -1; let maxAvg = -1;
+            const processedRows = keys.map(k => {
+                const obj = activeStats[k]; 
+                
+                const isRateQualified = obj.matches >= 7;
+                const winRate = isRateQualified ? Math.round((obj.wins / obj.matches) * 100) : 0;
+                
+                let avgVal = oneTwoScores[obj.name] || 0;
+
+                if(obj.wins > maxWin) maxWin = obj.wins; 
+                if(winRate > maxRate && isRateQualified) maxRate = winRate; 
+                if(obj.tichuPoints > maxTp) maxTp = obj.tichuPoints;
+                if(avgVal > maxAvg) maxAvg = avgVal;
+
+                return { 
+                    name: obj.name, 
+                    wins: obj.wins, 
+                    matches: obj.matches, 
+                    rate: winRate, 
+                    isRateQualified: isRateQualified,
+                    tp: obj.tichuPoints,
+                    avg: avgVal
+                };
+            });
+
+            processedRows.sort((a, b) => {
+                let valA = a[currentSort.col];
+                let valB = b[currentSort.col];
+                if(valA === valB) return b.wins - a.wins;
+                return currentSort.dir === 'desc' ? (valB - valA) : (valA - valB);
+            });
+
+            processedRows.forEach(row => {
+                const tr = document.createElement('tr');
+                const cWin = (row.wins === maxWin && maxWin > 0) ? 'gold-max' : '';
+                
+                const cRate = (row.rate === maxRate && maxRate > 0 && row.isRateQualified) ? 'gold-max' : '';
+                const cTp = (row.tp === maxTp && maxTp > 0) ? 'gold-max' : '';
+                const cAvg = (row.avg === maxAvg && maxAvg > 0) ? 'gold-max' : '';
+                
+                let streakTag = "";
+                if (streaks[row.name]) {
+                    const s = streaks[row.name];
+                    if (s.type === 'win') {
+                        const text = s.streak === 1 ? '(승)' : '(' + s.streak + '연승)';
+                        streakTag = '<span class="streak-win">' + text + '</span>';
+                    } else {
+                        const text = s.streak === 1 ? '(패)' : '(' + s.streak + '연패)';
+                        streakTag = '<span class="streak-lose">' + text + '</span>';
+                    }
+                }
+
+                const rateDisplay = row.isRateQualified 
+                    ? row.rate + '%' 
+                    : '<small style="color:var(--text-sub); font-size:0.75rem;">(7전 미달)</small>';
+
+                tr.innerHTML = '<td style="font-weight:600; background:#f2f2f7; text-align:left;">' + row.name + streakTag + '</td>' +
+                    '<td class="' + cWin + '">' + row.wins + '승<small style="color:var(--text-sub); font-weight:normal;">(' + row.matches + '전)</small></td>' +
+                    '<td class="' + cRate + '">' + rateDisplay + '</td>' +
+                    '<td class="' + cTp + '">' + row.tp + '점</td>' +
+                    '<td class="' + cAvg + '">' + row.avg + '회</td>';
+                tbody.appendChild(tr);
+            });
+        }
+    }
+
+    function renderLogHistory() {
+        const container = document.getElementById('history-log-container'); 
+        if(!container) return;
+        container.innerHTML = '';
+        
+        if(!globalLogs || globalLogs.length === 0) { 
+            container.innerHTML = '<div style="text-align:center; color:var(--text-sub); padding:20px;">이력이 존재하지 않습니다.</div>'; 
+            return; 
+        }
+        
+        globalLogs.forEach(log => {
+            if (!log) return;
+            const div = document.createElement('div'); 
+            div.className = 'history-item';
+            
+            const logIdStr = String(log.id || '');
+            const fbKeyStr = String(log.firebaseKey || '');
+            
+            div.innerHTML = 
+                '<div class="history-clickable-zone" onclick="viewLogDetail(\'' + logIdStr + '\')" title="상세 스코어보드 보기">' +
+                    '<span class="history-date">' + (log.date || '') + '</span>' +
+                    '<span class="history-info">' + (log.info || '') + '</span>' +
+                '</div>' +
+                '<button class="history-del-btn" onclick="deleteLogItem(\'' + logIdStr + '\', \'' + fbKeyStr + '\')" title="이 기록 삭제">🗑️ 삭제</button>';
+            container.appendChild(div);
+        });
+    }
+
+    function viewLogDetail(id) {
+        const log = globalLogs.find(l => l && String(l.id) === String(id));
+        if(!log) return;
+
+        if(!log.details || !log.details.history || log.details.history.length === 0) {
+            alert("⚠️ 데이터가 없습니다.\n(해당 로그는 세부 라운드 스코어 정보가 포함되지 않은 이전 기록이거나 시스템 수정 로그입니다.)");
+            return;
+        }
+
+        const d = log.details;
+        document.getElementById('modal-match-title').textContent = "📊 과거 경기 스코어보드 복원";
+        document.getElementById('modal-match-sub').textContent = "일시: " + log.date + " | A팀(" + d.players.a1 + ", " + d.players.a2 + ") VS B팀(" + d.players.b1 + ", " + d.players.b2 + ")";
+
+        const tbody = document.getElementById('modal-board-tbody');
+        tbody.innerHTML = '';
+        let accA = 0; let accB = 0;
+
+        d.history.forEach(h => {
+            accA += h.calcA; accB += h.calcB;
+            const tr = document.createElement('tr');
+            tr.innerHTML = '<td>' + h.round + ' R</td>' +
+                '<td style="color:var(--team-a-color); font-weight:bold;">' + accA + ' <small style="color:var(--text-sub); font-weight:normal;">(' + (h.calcA >= 0 ? '+' + h.calcA : h.calcA) + ')</small></td>' +
+                '<td style="color:var(--team-b-color); font-weight:bold;">' + accB + ' <small style="color:var(--text-sub); font-weight:normal;">(' + (h.calcB >= 0 ? '+' + h.calcB : h.calcB) + ')</small></td>' +
+                '<td style="font-size:0.85rem; text-align:center; line-height:1.4;">' + h.meta + '</td>';
+            tbody.appendChild(tr);
+        });
+
+        document.getElementById('modal-sum-a').textContent = accA + " 점";
+        document.getElementById('modal-sum-b').textContent = accB + " 점";
+        document.getElementById('modal-winner-tag').textContent = "🏆 승리: " + d.winnerTeam + "팀";
+
+        document.getElementById('score-modal').style.display = 'flex';
+    }
+
+    function closeScoreModal() {
+        document.getElementById('score-modal').style.display = 'none';
+    }
+
+    async function deleteLogItem(id, firebaseKey) {
+        const password = prompt("🔒 이 이력을 로그에서 영구 삭제하시겠습니까?\n승인을 위해 관리자 비밀번호를 입력하세요:");
+        if (password === null) return; 
+        if (password !== 'tichu') {
+            alert("🔒 암호가 일치하지 않아 로그 삭제 요청이 반려되었습니다.");
+            return;
+        }
+
+        globalLogs = globalLogs.filter(l => l && String(l.id) !== String(id));
+        renderLogHistory();
+        renderStatsTable();
+
+        const baseUrl = getCleanBaseUrl();
+        if (baseUrl && firebaseKey && firebaseKey !== 'undefined') {
+            try {
+                await fetch(baseUrl + 'globalLogs/' + firebaseKey + '.json', { method: 'DELETE' });
+            } catch(e) {}
+        }
+        alert("🗑️ 해당 로그 항목이 삭제되었습니다.");
+    }
+
+    function checkAdminPassword() {
+        const panel = document.getElementById('admin-panel');
+        if(panel.style.display === 'block') { panel.style.display = 'none'; document.body.classList.remove('admin-mode-active'); return; }
+        const password = prompt("관리자 비밀번호를 입력하세요:");
+        if(password === 'tichu') { panel.style.display = 'block'; document.body.classList.add('admin-mode-active'); renderAdminPanelTable(); }
+        else if(password !== null) { alert("🔒 암호가 일치하지 않습니다."); }
+    }
+
+    function renderAdminPanelTable() {
+        const tbody = document.getElementById('admin-tbody'); tbody.innerHTML = '';
+        Object.keys(globalStats).forEach(k => {
+            const p = globalStats[k]; const tr = document.createElement('tr');
+            tr.innerHTML = '<td><input type="text" value="' + p.name + '" data-oldname="' + p.name + '" class="adm-name" style="width:120px; text-align:left;"></td>' +
+                '<td><input type="number" value="' + p.wins + '" class="adm-wins"></td>' +
+                '<td><input type="number" value="' + p.matches + '" class="adm-matches"></td>' +
+                '<td><input type="number" value="' + p.tichuPoints + '" class="adm-tp"></td>' +
+                '<td><button class="btn btn-red" style="padding:4px 8px; font-size:0.8rem;" onclick="deleteAdminRow(this)">삭제</button></td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    function addBlankAdminRow() {
+        const tbody = document.getElementById('admin-tbody'); const tr = document.createElement('tr');
+        tr.innerHTML = '<td><input type="text" value="" data-oldname="" class="adm-name" style="width:120px; text-align:left;" placeholder="새 이름"></td>' +
+            '<td><input type="number" value="0" class="adm-wins"></td>' +
+            '<td><input type="number" value="0" class="adm-matches"></td>' +
+            '<td><input type="number" value="0" class="adm-tp"></td>' +
+            '<td><button class="btn btn-red" style="padding:4px 8px; font-size:0.8rem;" onclick="deleteAdminRow(this)">삭제</button></td>';
+        tbody.appendChild(tr);
+    }
+
+    function deleteAdminRow(btn) { if(confirm("해당 유저를 편집 풀에서 제외할까요?")) { btn.closest('tr').remove(); } }
+
+    async function saveAdminChanges() {
+        if(!confirm("통계를 동기화하시겠습니까?")) return;
+        
+        let updatedStats = {};
+        const rows = document.querySelectorAll('#admin-tbody tr');
+        rows.forEach(row => {
+            const name = row.querySelector('.adm-name').value.trim();
+            const wins = parseInt(row.querySelector('.adm-wins').value) || 0;
+            const matches = parseInt(row.querySelector('.adm-matches').value) || 0;
+            const tp = parseInt(row.querySelector('.adm-tp').value) || 0;
+            if(name) {
+                updatedStats[name] = { name: name, wins: wins, matches: matches, tichuPoints: tp };
+            }
+        });
+
+        globalStats = updatedStats;
+        await pushStatsToCloud();
+        await pushLogToCloud("[관리자 수정] 통합 편집 수정", null);
+        renderStatsTable(); renderLogHistory(); populatePlayerDropdowns();
+        document.getElementById('admin-panel').style.display = 'none'; document.body.classList.remove('admin-mode-active');
+    }
+
+    async function resetAllData() {
+        const password = prompt("🚨 데이터베이스 전체 포맷 권한이 감지되었습니다.\n승인을 위해 관리자 비밀번호를 입력해 주세요:");
+        if (password === null) return;
+        if (password !== 'tichu') { alert("🔒 암호가 일치하지 않습니다. 데이터 보안 검증에 실패했습니다."); return; }
+        if(!confirm("정말로 클라우드 데이터를 포함한 모든 영구 데이터셋을 포맷하시겠습니까?")) return;
+        
+        appState = { players: { a1:'', a2:'', b1:'', b2:'' }, isLocked: false, roundNum: 1, matchHistory: [], currentInput: { scoreA: 50, scoreB: 50, onetwo: 'none', tichu: { a1:'none', a2:'none', b1:'none', b2:'none' } } };
+        globalLogs = []; globalStats = {};
+        freezeInputs(false);
+        document.getElementById('round-panel').style.display = 'none'; document.getElementById('board-panel').style.display = 'none'; document.getElementById('admin-panel').style.display = 'none'; document.body.classList.remove('admin-mode-active');
+        document.getElementById('live-board-a').textContent = 0; document.getElementById('live-board-b').textContent = 0;
+        
+        saveState();
+        const baseUrl = getCleanBaseUrl();
+        if (baseUrl) {
+            await fetch(baseUrl + 'globalLogs.json', { method: 'DELETE' });
+            await fetch(baseUrl + 'globalStats.json', { method: 'DELETE' });
+        }
+        resetRoundInputValues(); renderStatsTable(); renderLogHistory(); populatePlayerDropdowns();
+        alert("💥 모든 자료가 공장 초기화되었습니다.");
+    }
+</script>
+</body>
+</html>

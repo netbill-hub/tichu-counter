@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>티츄 카운터 & 마스터 대시보드 (Apple Minimal)</title>
-    <!-- 화면 캡처 라이브러리 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- 화면 캡처 라이브러리 (비동기 로드로 렌더링 차단 방지) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
     <style>
         :root {
             --bg-color: #f5f5f7;
@@ -361,7 +361,7 @@
 
 <div class="container">
     <h1>티츄 카운팅 & 통계 시스템</h1>
-    <div id="sync-indicator">🟢 실시간 클라우드 동기화 모드 작동 중</div>
+    <div id="sync-indicator">🔄 클라우드 데이터 불러오는 중...</div>
     <div id="wakelock-indicator" onclick="requestWakeLock()">💡 화면 켜짐 유지 모드 준비 중 (터치 시 활성화)</div>
 
     <!-- 1. 참여자 설정 -->
@@ -373,14 +373,14 @@
                 <div class="team-header team-a-head">A 팀</div>
                 <label>플레이어 1</label>
                 <div class="player-select-row">
-                    <select id="select_a1" class="select-box"><option value="">로딩 중...</option></select>
+                    <select id="select_a1" class="select-box"><option value="">선택하세요</option></select>
                     <input type="text" id="name_a1" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_a1" onclick="toggleNewUserMode('a1')">➕ 신규</button>
                 </div>
 
                 <label>플레이어 2</label>
                 <div class="player-select-row">
-                    <select id="select_a2" class="select-box"><option value="">로딩 중...</option></select>
+                    <select id="select_a2" class="select-box"><option value="">선택하세요</option></select>
                     <input type="text" id="name_a2" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_a2" onclick="toggleNewUserMode('a2')">➕ 신규</button>
                 </div>
@@ -391,14 +391,14 @@
                 <div class="team-header team-b-head">B 팀</div>
                 <label>플레이어 1</label>
                 <div class="player-select-row">
-                    <select id="select_b1" class="select-box"><option value="">로딩 중...</option></select>
+                    <select id="select_b1" class="select-box"><option value="">선택하세요</option></select>
                     <input type="text" id="name_b1" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_b1" onclick="toggleNewUserMode('b1')">➕ 신규</button>
                 </div>
 
                 <label>플레이어 2</label>
                 <div class="player-select-row">
-                    <select id="select_b2" class="select-box"><option value="">로딩 중...</option></select>
+                    <select id="select_b2" class="select-box"><option value="">선택하세요</option></select>
                     <input type="text" id="name_b2" class="input-text" style="display:none;" placeholder="이름 입력">
                     <button class="btn-new-user" id="btn_new_b2" onclick="toggleNewUserMode('b2')">➕ 신규</button>
                 </div>
@@ -665,6 +665,20 @@
     let currentSeason = 'autumn'; 
     let wakeLockObj = null;
 
+    // 타임아웃이 적용된 안전한 fetch 래퍼 (5초 제한)
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const response = await fetch(url, { ...options, signal: controller.signal });
+            clearTimeout(timer);
+            return response;
+        } catch (err) {
+            clearTimeout(timer);
+            throw err;
+        }
+    }
+
     async function requestWakeLock() {
         const indicator = document.getElementById('wakelock-indicator');
         if (!indicator) return;
@@ -697,7 +711,24 @@
         return url;
     }
 
-    window.onload = function() {
+    function saveLocalBackup() {
+        try {
+            localStorage.setItem('tichu_v10_stats', JSON.stringify(globalStats));
+            localStorage.setItem('tichu_v10_logs', JSON.stringify(globalLogs));
+        } catch(e) {}
+    }
+
+    function loadLocalBackup() {
+        try {
+            const cachedStats = localStorage.getItem('tichu_v10_stats');
+            if (cachedStats) globalStats = JSON.parse(cachedStats) || {};
+            const cachedLogs = localStorage.getItem('tichu_v10_logs');
+            if (cachedLogs) globalLogs = JSON.parse(cachedLogs) || [];
+        } catch(e) {}
+    }
+
+    // HTML 구조가 준비되면 즉시 실행 (외부 스크립트 지연 차단 방지)
+    function initApp() {
         document.body.addEventListener('click', () => {
             if (!wakeLockObj) requestWakeLock();
         }, { once: false });
@@ -707,6 +738,12 @@
             if(localState) appState = JSON.parse(localState);
         } catch(e){}
 
+        // 1. 로컬 백업 데이터를 먼저 화면에 즉시 반영 (무한 로딩 방지)
+        loadLocalBackup();
+        populatePlayerDropdowns();
+        renderStatsTable();
+        renderLogHistory();
+
         if(appState.isLocked) {
             freezeInputs(true);
             document.getElementById('round-panel').style.display = 'block';
@@ -715,11 +752,15 @@
             renderHistoryTable();
         }
 
-        renderStatsTable();
-        renderLogHistory();
-        loadStatsFromCloud();
-        loadLogsFromCloud();
-    };
+        // 2. 클라우드에서 최신 대시보드/로그 병렬 동기화
+        Promise.all([loadStatsFromCloud(), loadLogsFromCloud()]);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+        initApp();
+    }
 
     document.addEventListener('visibilitychange', async () => {
         if (document.visibilityState === 'visible') {
@@ -787,57 +828,4 @@
                 return {
                     name: name,
                     matches: Number(stat.matches) || 0,
-                    wins: Number(stat.wins) || 0
-                };
-            }).sort((a, b) => {
-                if (b.matches !== a.matches) return b.matches - a.matches;
-                if (b.wins !== a.wins) return b.wins - a.wins;
-                return String(a.name).localeCompare(String(b.name), 'ko');
-            });
-
-            const sortedNames = sortedByMatches.map(item => item.name);
-            const keys = ['a1', 'a2', 'b1', 'b2'];
-
-            keys.forEach((key, index) => {
-                const selectEl = document.getElementById('select_' + key);
-                if (!selectEl) return;
-
-                const currentVal = selectEl.value;
-                selectEl.innerHTML = '<option value="">선택하세요</option>';
-
-                sortedNames.forEach(name => {
-                    const opt = document.createElement('option');
-                    opt.value = name;
-                    opt.textContent = name;
-                    selectEl.appendChild(opt);
-                });
-
-                if (currentVal && sortedNames.includes(currentVal)) {
-                    selectEl.value = currentVal;
-                } else if (sortedByMatches[index]) {
-                    selectEl.value = sortedByMatches[index].name;
-                }
-            });
-        } catch (err) {
-            console.error("드롭다운 목록 생성 오류:", err);
-        }
-    }
-
-    function openUserDetailModal(playerName) {
-        if (currentSeason !== 'autumn') return;
-
-        document.getElementById('user-modal-title').textContent = "👤 " + playerName + " 님의 2026 가을시즌 데이터";
-
-        let winningPartnersSet = new Set();
-        let partnerWinCounts = {}; 
-        let partnerTotalMatches = {};
-
-        let totalMatches = 0;
-        let totalWins = 0;
-        let ltWin = 0, ltFail = 0;
-        let stWin = 0, stFail = 0;
-
-        const activeLogs = getAutumnLogs();
-
-        if (activeLogs.length > 0) {
-            activeLogs.for
+                    wins:

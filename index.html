@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>티츄 카운터 & 마스터 대시보드 (Apple Minimal)</title>
-    <!-- 화면 캡처 라이브러리 (비동기 로드로 렌더링 차단 방지) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
     <style>
         :root {
@@ -269,7 +268,7 @@
         .badge-lose { background-color: #fee2e2; color: #b91c1c; padding: 2px 5px; border-radius: 4px; font-weight: bold; font-size: 0.75rem; margin-right: 2px; }
 
         .btn-shot-group { display: flex; gap: 6px; margin-top: 10px; justify-content: flex-end; flex-wrap: wrap; }
-        #sync-indicator { font-size: 0.75rem; text-align: center; color: var(--text-sub); margin-top: -8px; margin-bottom: 6px; }
+        #sync-indicator { font-size: 0.78rem; text-align: center; color: var(--text-sub); margin-top: 2px; margin-bottom: 6px; font-weight: 600; }
         #wakelock-indicator { font-size: 0.75rem; text-align: center; margin-bottom: 12px; font-weight: 600; cursor: pointer; }
 
         .quest-banner {
@@ -361,7 +360,7 @@
 
 <div class="container">
     <h1>티츄 카운팅 & 통계 시스템</h1>
-    <div id="sync-indicator">🔄 클라우드 데이터 불러오는 중...</div>
+    <div id="sync-indicator">🔄 클라우드 서버 연결 중...</div>
     <div id="wakelock-indicator" onclick="requestWakeLock()">💡 화면 켜짐 유지 모드 준비 중 (터치 시 활성화)</div>
 
     <!-- 1. 참여자 설정 -->
@@ -539,6 +538,10 @@
         </table>
         
         <div class="btn-shot-group">
+            <button class="btn btn-gray" onclick="manualCloudRefresh()">🔄 새로고침</button>
+            <button class="btn btn-info" onclick="exportBackupJSON()">📥 백업 저장</button>
+            <button class="btn btn-info" onclick="document.getElementById('import-file-input').click()">📤 데이터 복원</button>
+            <input type="file" id="import-file-input" accept=".json" style="display:none;" onchange="importBackupJSON(event)">
             <button class="btn btn-info" onclick="takeScreenshot('capture-total-stats-zone', '통계_대시보드')">📸 통계 캡처</button>
             <button class="btn btn-gray" onclick="resetAllData()">⚠️ 초기화</button>
             <button class="btn btn-purple" id="admin-toggle-btn" onclick="checkAdminPassword()">⚙️ 관리자 설정</button>
@@ -661,23 +664,10 @@
     
     let globalStats = {};
     let globalLogs = []; 
+    let isStatsSyncedFromCloud = false; // 서버 원본 보호용 플래그
     let currentSort = { col: 'wins', dir: 'desc' };
     let currentSeason = 'autumn'; 
     let wakeLockObj = null;
-
-    // 타임아웃이 적용된 안전한 fetch 래퍼 (5초 제한)
-    async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-            const response = await fetch(url, { ...options, signal: controller.signal });
-            clearTimeout(timer);
-            return response;
-        } catch (err) {
-            clearTimeout(timer);
-            throw err;
-        }
-    }
 
     async function requestWakeLock() {
         const indicator = document.getElementById('wakelock-indicator');
@@ -713,21 +703,34 @@
 
     function saveLocalBackup() {
         try {
-            localStorage.setItem('tichu_v10_stats', JSON.stringify(globalStats));
-            localStorage.setItem('tichu_v10_logs', JSON.stringify(globalLogs));
+            if (Object.keys(globalStats).length > 0) {
+                localStorage.setItem('tichu_v10_stats', JSON.stringify(globalStats));
+            }
+            if (globalLogs.length > 0) {
+                localStorage.setItem('tichu_v10_logs', JSON.stringify(globalLogs));
+            }
         } catch(e) {}
     }
 
     function loadLocalBackup() {
         try {
             const cachedStats = localStorage.getItem('tichu_v10_stats');
-            if (cachedStats) globalStats = JSON.parse(cachedStats) || {};
+            if (cachedStats) {
+                const parsed = JSON.parse(cachedStats);
+                if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+                    globalStats = parsed;
+                }
+            }
             const cachedLogs = localStorage.getItem('tichu_v10_logs');
-            if (cachedLogs) globalLogs = JSON.parse(cachedLogs) || [];
+            if (cachedLogs) {
+                const parsed = JSON.parse(cachedLogs);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    globalLogs = parsed;
+                }
+            }
         } catch(e) {}
     }
 
-    // HTML 구조가 준비되면 즉시 실행 (외부 스크립트 지연 차단 방지)
     function initApp() {
         document.body.addEventListener('click', () => {
             if (!wakeLockObj) requestWakeLock();
@@ -738,7 +741,6 @@
             if(localState) appState = JSON.parse(localState);
         } catch(e){}
 
-        // 1. 로컬 백업 데이터를 먼저 화면에 즉시 반영 (무한 로딩 방지)
         loadLocalBackup();
         populatePlayerDropdowns();
         renderStatsTable();
@@ -752,8 +754,16 @@
             renderHistoryTable();
         }
 
-        // 2. 클라우드에서 최신 대시보드/로그 병렬 동기화
-        Promise.all([loadStatsFromCloud(), loadLogsFromCloud()]);
+        manualCloudRefresh();
+    }
+
+    async function manualCloudRefresh() {
+        const indicator = document.getElementById('sync-indicator');
+        if(indicator) {
+            indicator.style.color = "var(--text-sub)";
+            indicator.textContent = "🔄 Firebase 클라우드 데이터 동기화 중...";
+        }
+        await Promise.all([loadStatsFromCloud(), loadLogsFromCloud()]);
     }
 
     if (document.readyState === 'loading') {
@@ -828,4 +838,502 @@
                 return {
                     name: name,
                     matches: Number(stat.matches) || 0,
-                    wins:
+                    wins: Number(stat.wins) || 0
+                };
+            }).sort((a, b) => {
+                if (b.matches !== a.matches) return b.matches - a.matches;
+                if (b.wins !== a.wins) return b.wins - a.wins;
+                return String(a.name).localeCompare(String(b.name), 'ko');
+            });
+
+            const sortedNames = sortedByMatches.map(item => item.name);
+            const keys = ['a1', 'a2', 'b1', 'b2'];
+
+            keys.forEach((key, index) => {
+                const selectEl = document.getElementById('select_' + key);
+                if (!selectEl) return;
+
+                const currentVal = selectEl.value;
+                selectEl.innerHTML = '<option value="">선택하세요</option>';
+
+                sortedNames.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    selectEl.appendChild(opt);
+                });
+
+                if (currentVal && sortedNames.includes(currentVal)) {
+                    selectEl.value = currentVal;
+                } else if (sortedByMatches[index]) {
+                    selectEl.value = sortedByMatches[index].name;
+                }
+            });
+        } catch (err) {
+            console.error("드롭다운 목록 생성 오류:", err);
+        }
+    }
+
+    function openUserDetailModal(playerName) {
+        if (currentSeason !== 'autumn') return;
+
+        document.getElementById('user-modal-title').textContent = "👤 " + playerName + " 님의 2026 가을시즌 데이터";
+
+        let winningPartnersSet = new Set();
+        let partnerWinCounts = {}; 
+        let partnerTotalMatches = {};
+
+        let totalMatches = 0;
+        let totalWins = 0;
+        let ltWin = 0, ltFail = 0;
+        let stWin = 0, stFail = 0;
+
+        const activeLogs = getAutumnLogs();
+
+        if (activeLogs.length > 0) {
+            activeLogs.forEach(log => {
+                if (!log || !log.details || !log.details.players) return;
+                const d = log.details;
+                const p = d.players;
+                const winTeam = d.winnerTeam;
+
+                let partnerName = null;
+                let isUserInMatch = false;
+                let isUserWinner = false;
+
+                if (p.a1 === playerName) { partnerName = p.a2; isUserInMatch = true; if (winTeam === 'A') isUserWinner = true; }
+                else if (p.a2 === playerName) { partnerName = p.a1; isUserInMatch = true; if (winTeam === 'A') isUserWinner = true; }
+                else if (p.b1 === playerName) { partnerName = p.b2; isUserInMatch = true; if (winTeam === 'B') isUserWinner = true; }
+                else if (p.b2 === playerName) { partnerName = p.b1; isUserInMatch = true; if (winTeam === 'B') isUserWinner = true; }
+
+                if (isUserInMatch) {
+                    totalMatches += 1;
+                    if (isUserWinner) totalWins += 1;
+
+                    if (partnerName) {
+                        partnerTotalMatches[partnerName] = (partnerTotalMatches[partnerName] || 0) + 1;
+                        if (isUserWinner) {
+                            winningPartnersSet.add(partnerName);
+                            partnerWinCounts[partnerName] = (partnerWinCounts[partnerName] || 0) + 1;
+                        }
+                    }
+
+                    if (Array.isArray(d.history)) {
+                        d.history.forEach(round => {
+                            const rawText = round.meta || '';
+                            if (rawText.indexOf(playerName + "(라티O)") !== -1) ltWin++;
+                            if (rawText.indexOf(playerName + "(라티X)") !== -1) ltFail++;
+                            if (rawText.indexOf(playerName + "(스티O)") !== -1) stWin++;
+                            if (rawText.indexOf(playerName + "(스티X)") !== -1) stFail++;
+                        });
+                    }
+                }
+            });
+        }
+
+        const winRate = totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : 0;
+        const totalLt = ltWin + ltFail;
+        const ltRate = totalLt > 0 ? Math.round((ltWin / totalLt) * 100) : 0;
+        const totalSt = stWin + stFail;
+        const stRate = totalSt > 0 ? Math.round((stWin / totalSt) * 100) : 0;
+
+        document.getElementById('md-win-rate').textContent = winRate + "%";
+        document.getElementById('md-win-detail').textContent = totalWins + "승 / " + totalMatches + "전";
+        
+        document.getElementById('md-lt-rate').textContent = ltRate + "%";
+        document.getElementById('md-lt-detail').textContent = ltWin + "회 / " + totalLt + "시도";
+        
+        document.getElementById('md-st-rate').textContent = stRate + "%";
+        document.getElementById('md-st-detail').textContent = stWin + "회 / " + totalSt + "시도";
+
+        document.getElementById('user-winning-partners-count').textContent = winningPartnersSet.size + "명";
+
+        let sortedPartners = Object.keys(partnerWinCounts).map(pName => {
+            const wins = partnerWinCounts[pName];
+            const total = partnerTotalMatches[pName] || wins;
+            const rate = total > 0 ? (wins / total) : 0;
+            return { name: pName, wins: wins, total: total, rate: rate };
+        }).sort((a, b) => {
+            if (b.wins === a.wins) return b.rate - a.rate;
+            return b.wins - a.wins;
+        });
+
+        const tbody = document.getElementById('user-best-partners-tbody');
+        tbody.innerHTML = '';
+
+        if (sortedPartners.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" style="color:var(--text-sub);">가을시즌 내 함께 승리한 기록이 없습니다.</td></tr>';
+        } else {
+            sortedPartners.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                const badgeClass = idx < 3 ? ('rank-badge rank-' + (idx + 1)) : 'rank-badge';
+                const winRatePct = Math.round(item.rate * 100);
+
+                tr.innerHTML = 
+                    '<td><span class="' + badgeClass + '">' + (idx + 1) + '</span></td>' +
+                    '<td style="font-weight:600; text-align:left;">' + item.name + '</td>' +
+                    '<td>' + item.wins + '승 <small style="color:var(--text-sub);">(' + winRatePct + '%)</small></td>';
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('user-modal').style.display = 'flex';
+    }
+
+    function closeUserModal() {
+        document.getElementById('user-modal').style.display = 'none';
+    }
+
+    function shufflePlayers() {
+        const keys = ['a1', 'a2', 'b1', 'b2'];
+        let currentValues = keys.map(k => getPlayerNameFromUI(k));
+
+        for (let i = currentValues.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const temp = currentValues[i];
+            currentValues[i] = currentValues[j];
+            currentValues[j] = temp;
+        }
+
+        keys.forEach((k, index) => {
+            const val = currentValues[index];
+            const selectEl = document.getElementById('select_' + k);
+            const inputEl = document.getElementById('name_' + k);
+
+            if (inputEl.style.display !== 'none') {
+                inputEl.value = val;
+            } else {
+                const options = Array.from(selectEl.options).map(o => o.value);
+                if (options.includes(val)) {
+                    selectEl.value = val;
+                } else {
+                    toggleNewUserMode(k);
+                    inputEl.value = val;
+                }
+            }
+        });
+    }
+
+    function getPlayerNameFromUI(k) {
+        const inputEl = document.getElementById('name_' + k);
+        const selectEl = document.getElementById('select_' + k);
+
+        if (inputEl && inputEl.style.display !== 'none') {
+            return inputEl.value.trim();
+        } else if (selectEl) {
+            return selectEl.value;
+        }
+        return '';
+    }
+
+    async function loadStatsFromCloud() {
+        const baseUrl = getCleanBaseUrl();
+        const indicator = document.getElementById('sync-indicator');
+        if(!baseUrl) return;
+        try {
+            const res = await fetch(baseUrl + 'globalStats.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            if(data && typeof data === 'object') {
+                globalStats = data;
+                isStatsSyncedFromCloud = true;
+                saveLocalBackup();
+            } else if (data === null) {
+                isStatsSyncedFromCloud = true;
+            }
+            if(indicator) {
+                indicator.style.color = "#34c759";
+                indicator.textContent = "🟢 실시간 클라우드 동기화 완료 (" + Object.keys(globalStats).length + "명)";
+            }
+        } catch(err) {
+            console.error("통계 다운로드 오류:", err);
+            if(indicator) {
+                indicator.style.color = "#ff3b30";
+                indicator.textContent = "🔴 클라우드 연결 실패 (" + err.message + ") - 브라우저 환경/네트워크를 확인하세요";
+            }
+        }
+        renderStatsTable();
+        populatePlayerDropdowns();
+    }
+
+    async function loadLogsFromCloud() {
+        const baseUrl = getCleanBaseUrl();
+        if(!baseUrl) return;
+        try {
+            const res = await fetch(baseUrl + 'globalLogs.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            let parsedLogs = [];
+            if (data) {
+                if (Array.isArray(data)) {
+                    parsedLogs = data.filter(item => item !== null && typeof item === 'object');
+                } else if (typeof data === 'object') {
+                    parsedLogs = Object.keys(data).map(key => {
+                        const val = data[key];
+                        if (val && typeof val === 'object') {
+                            return Object.assign({}, val, { firebaseKey: key });
+                        }
+                        return null;
+                    }).filter(item => item !== null);
+                }
+                parsedLogs.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+            }
+            globalLogs = parsedLogs;
+            saveLocalBackup();
+        } catch(err) {
+            console.error("로그 다운로드 오류:", err);
+        }
+        renderLogHistory();
+        renderStatsTable(); 
+        populatePlayerDropdowns();
+    }
+
+    async function pushLogToCloud(infoText, detailsSnapshot) {
+        const newLogItem = {
+            id: Date.now() + Math.floor(Math.random() * 1000),
+            date: getFormattedDate(),
+            info: infoText,
+            details: detailsSnapshot || null
+        };
+
+        const baseUrl = getCleanBaseUrl();
+        if (!baseUrl) {
+            globalLogs.unshift(newLogItem);
+            saveLocalBackup();
+            renderLogHistory();
+            renderStatsTable();
+            return;
+        }
+
+        const indicator = document.getElementById('sync-indicator');
+        if(indicator) indicator.textContent = "🔄 서버에 실시간 동기화 중...";
+        try {
+            const res = await fetch(baseUrl + 'globalLogs.json', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newLogItem)
+            });
+            if (res.ok) {
+                const resData = await res.json();
+                if (resData && resData.name) {
+                    newLogItem.firebaseKey = resData.name;
+                }
+                if(indicator) {
+                    indicator.style.color = "#34c759";
+                    indicator.textContent = "🟢 실시간 클라우드 동기화 완료";
+                }
+            }
+        } catch (err) {
+            if(indicator) {
+                indicator.style.color = "#ff9500";
+                indicator.textContent = "🟡 로컬 저장 완료 (클라우드 전송 오류)";
+            }
+            console.error("로그 전송 오류:", err);
+        }
+
+        globalLogs.unshift(newLogItem);
+        saveLocalBackup();
+        renderLogHistory();
+        renderStatsTable();
+    }
+
+    function exportBackupJSON() {
+        const backupObj = {
+            exportedAt: getFormattedDate(),
+            globalStats: globalStats,
+            globalLogs: globalLogs
+        };
+        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'tichu_dashboard_backup_' + Date.now() + '.json';
+        link.click();
+    }
+
+    function importBackupJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+                const parsed = JSON.parse(e.target.result);
+                if (!parsed || (!parsed.globalStats && !parsed.globalLogs)) {
+                    alert("⚠️ 올바른 티츄 백업 파일이 아닙니다.");
+                    return;
+                }
+                if (!confirm("백업 파일의 데이터를 불러와 화면 및 서버에 복원하시겠습니까?")) return;
+
+                if (parsed.globalStats && typeof parsed.globalStats === 'object') {
+                    globalStats = parsed.globalStats;
+                }
+                if (Array.isArray(parsed.globalLogs)) {
+                    globalLogs = parsed.globalLogs;
+                }
+
+                saveLocalBackup();
+                renderStatsTable();
+                renderLogHistory();
+                populatePlayerDropdowns();
+
+                const baseUrl = getCleanBaseUrl();
+                if (baseUrl) {
+                    await fetch(baseUrl + 'globalStats.json', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(globalStats)
+                    });
+                    isStatsSyncedFromCloud = true;
+                }
+                alert("✅ 백업 데이터가 성공적으로 복원되었습니다.");
+            } catch (err) {
+                alert("파일 읽기 오류: " + err.message);
+            }
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    function saveState() {
+        try { localStorage.setItem('tichu_v10_state', JSON.stringify(appState)); } catch(e){}
+    }
+
+    function takeScreenshot(targetId, fileName) {
+        const target = document.getElementById(targetId);
+        if(!target) return;
+        if(typeof html2canvas === 'undefined') {
+            alert("캡처 라이브러리가 로드되지 않았습니다.");
+            return;
+        }
+        const buttons = target.querySelectorAll('.btn-shot-group');
+        buttons.forEach(b => b.style.visibility = 'hidden');
+
+        html2canvas(target, { scale: 2, backgroundColor: "#f5f5f7", useCORS: true }).then(canvas => {
+            buttons.forEach(b => b.style.visibility = 'visible');
+            const link = document.createElement('a');
+            link.download = fileName + '_' + Date.now() + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }).catch(err => {
+            buttons.forEach(b => b.style.visibility = 'visible');
+            alert("캡처 오류: " + err);
+        });
+    }
+
+    function getFormattedDate() {
+        const d = new Date();
+        const pad = (n) => n < 10 ? '0' + n : n;
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function freezeInputs(flag) {
+        ['a1','a2','b1','b2'].forEach(p => {
+            const elInput = document.getElementById('name_' + p);
+            const elSelect = document.getElementById('select_' + p);
+            const elBtn = document.getElementById('btn_new_' + p);
+            if(elInput) elInput.disabled = flag;
+            if(elSelect) elSelect.disabled = flag;
+            if(elBtn) elBtn.disabled = flag;
+        });
+        const lockBtn = document.getElementById('lock-btn');
+        if(lockBtn) lockBtn.disabled = flag;
+        const randomBtn = document.getElementById('random-btn');
+        if(randomBtn) randomBtn.disabled = flag;
+    }
+
+    function lockPlayers() {
+        requestWakeLock();
+        const names = {
+            a1: getPlayerNameFromUI('a1'),
+            a2: getPlayerNameFromUI('a2'),
+            b1: getPlayerNameFromUI('b1'),
+            b2: getPlayerNameFromUI('b2')
+        };
+
+        if(!names.a1 || !names.a2 || !names.b1 || !names.b2) { alert("플레이어 4명을 모두 선택하거나 입력해 주세요."); return; }
+        
+        appState.players = names;
+        appState.isLocked = true;
+        freezeInputs(true);
+        document.getElementById('round-panel').style.display = 'block';
+        document.getElementById('board-panel').style.display = 'block';
+        resetRoundInputValues();
+        saveState();
+    }
+
+    function cancelCurrentMatch() {
+        if(!confirm("⚠️ 현재 매치를 취소하시겠습니까?\n지금까지 기록된 라운드 스코어는 모두 파기되며 영구 대시보드 스탯에는 반영되지 않습니다.")) return;
+        appState.roundNum = 1;
+        appState.matchHistory = [];
+        appState.isLocked = false;
+        freezeInputs(false);
+        document.getElementById('round-panel').style.display = 'none';
+        document.getElementById('board-panel').style.display = 'none';
+        document.getElementById('live-board-a').textContent = 0;
+        document.getElementById('live-board-b').textContent = 0;
+        resetRoundInputValues();
+        saveState();
+        alert("🔄 현재 진행 중이던 게임 매치가 정상적으로 취소되었습니다.");
+    }
+
+    function resetRoundInputValues() {
+        appState.currentInput = { scoreA: 50, scoreB: 50, onetwo: 'none', tichu: { a1:'none', a2:'none', b1:'none', b2:'none' } };
+        syncUIFromState();
+    }
+
+    function adjustScore(team, val) {
+        if(appState.currentInput.onetwo !== 'none') return;
+        if(team === 'A') {
+            let nA = appState.currentInput.scoreA + val;
+            if(nA < -25) nA = -25; if(nA > 125) nA = 125;
+            appState.currentInput.scoreA = nA; appState.currentInput.scoreB = 100 - nA;
+        } else {
+            let nB = appState.currentInput.scoreB + val;
+            if(nB < -25) nB = -25; if(nB > 125) nB = 125;
+            appState.currentInput.scoreB = nB; appState.currentInput.scoreA = 100 - nB;
+        }
+        syncUIFromState();
+    }
+
+    function changeOneTwo(mode) {
+        appState.currentInput.onetwo = mode;
+        if(mode === 'A') { 
+            appState.currentInput.scoreA = 200; appState.currentInput.scoreB = 0; 
+            if(appState.currentInput.tichu.b1 === 'lt_win' || appState.currentInput.tichu.b1 === 'st_win') appState.currentInput.tichu.b1 = 'none';
+            if(appState.currentInput.tichu.b2 === 'lt_win' || appState.currentInput.tichu.b2 === 'st_win') appState.currentInput.tichu.b2 = 'none';
+        } else if(mode === 'B') { 
+            appState.currentInput.scoreA = 0; appState.currentInput.scoreB = 200; 
+            if(appState.currentInput.tichu.a1 === 'lt_win' || appState.currentInput.tichu.a1 === 'st_win') appState.currentInput.tichu.a1 = 'none';
+            if(appState.currentInput.tichu.a2 === 'lt_win' || appState.currentInput.tichu.a2 === 'st_win') appState.currentInput.tichu.a2 = 'none';
+        } else { 
+            appState.currentInput.scoreA = 50; appState.currentInput.scoreB = 50; 
+        }
+        syncUIFromState();
+    }
+
+    function setTichuState(pCode, value) {
+        const current = appState.currentInput.tichu;
+        const isTeamA = (pCode === 'a1' || pCode === 'a2');
+        if(value === 'lt_win' || value === 'st_win') {
+            if(appState.currentInput.onetwo === 'A' && !isTeamA) appState.currentInput.onetwo = 'none';
+            if(appState.currentInput.onetwo === 'B' && isTeamA) appState.currentInput.onetwo = 'none';
+            ['a1','a2','b1','b2'].forEach(k => { if (k !== pCode && (current[k] === 'lt_win' || current[k] === 'st_win')) current[k] = 'none'; });
+        }
+        current[pCode] = value;
+        syncUIFromState();
+    }
+
+    function syncUIFromState() {
+        const inp = appState.currentInput;
+        document.getElementById('disp_a').textContent = inp.scoreA;
+        document.getElementById('disp_b').textContent = inp.scoreB;
+        ['none', 'A', 'B'].forEach(m => {
+            const btn = document.getElementById('ot_' + m);
+            if(btn) btn.className = (inp.onetwo === m) ? 'opt-btn active-win' : 'opt-btn';
+        });
+        const isOt = inp.onetwo !== 'none';
+        document.getElementById('minus_a').disabled = isOt; document.getElementById('plus_a').disabled = isOt;
+        document.getElementById('minus_b').disabled = isOt; document.getElementById('plus_b').disabled = isOt;
+
+        ['a1','a2','b1','b2'].forEach(p => {
+            const container = document.getElementById('tichu_ui_' + p); if(!container) return;
+            const name = appState.players[p]; const currentVal =
